@@ -77,55 +77,23 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
-# Dashboard Route & Static files
-static_dir = os.path.join(os.path.dirname(__file__), "universal_openenv", "static")
-if os.path.exists(static_dir):
-    app.mount("/static", StaticFiles(directory=static_dir), name="static")
+# ---------------------------------------------------------------------------
+# Gradio Dashboard Integration (UI Only - Does not affect Validator API)
+# ---------------------------------------------------------------------------
 
-from fastapi import BackgroundTasks
-import asyncio
-import subprocess
-import sys
-
-@app.get("/", include_in_schema=False)
-@app.get("/dashboard", summary="Visual Operations Dashboard", include_in_schema=False)
-async def dashboard():
-    index_path = os.path.join(static_dir, "index.html")
-    if os.path.exists(index_path):
-        return FileResponse(index_path)
-    return JSONResponse(status_code=404, content={"error": "Dashboard UI not found."})
-
-class RunAgentRequest(BaseModel):
-    env: str
-    task: str
-
-@app.post("/run_agent", summary="Trigger the automated LLM agent for a task")
-async def run_agent(req: RunAgentRequest, background_tasks: BackgroundTasks):
-    from universal_openenv.core.registry import registry
-    env_instance = registry.get_environment(req.env)
-    if not env_instance:
-        raise HTTPException(status_code=404, detail="Environment not found")
-        
-    task_spec = next((t for t in env_instance.tasks if t.id == req.task), None)
-    if not task_spec:
-        raise HTTPException(status_code=404, detail="Task not found")
-
-    # Import locally to avoid circular dependencies
-    import inference
+try:
+    import gradio as gr
+    from universal_openenv.dashboard import build_app
     
-    def background_infer():
-        try:
-            inference.run_episode(
-                env_name=req.env,
-                task_id=req.task,
-                max_steps=task_spec.max_steps,
-                reward_threshold=task_spec.reward_threshold
-            )
-        except Exception as e:
-            print(f"[ERROR in GUI inference]: {e}")
-            
-    background_tasks.add_task(background_infer)
-    return {"status": "started", "message": f"Agent is now playing {req.task} locally"}
+    dashboard_app = build_app()
+    app = gr.mount_gradio_app(app, dashboard_app, path="/")
+    logger.info("Gradio Interactive Dashboard mounted at /")
+except ImportError:
+    logger.warning("Gradio not installed. Run `pip install gradio` to view the dashboard.")
+    
+    @app.get("/", include_in_schema=False)
+    async def fallback_dashboard():
+        return {"message": "OpenEnv Server Online. Dashboard requires Gradio."}
 
 
 
