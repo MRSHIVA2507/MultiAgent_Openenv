@@ -88,12 +88,13 @@ try:
     dashboard_app = build_app()
     app = gr.mount_gradio_app(app, dashboard_app, path="/")
     logger.info("Gradio Interactive Dashboard mounted at /")
-except Exception as e:
-    logger.warning(f"Gradio Dashboard failed to load: {e}. Falling back to API mode.")
+except Exception as exc:
+    err_msg = str(exc)
+    logger.warning(f"Gradio Dashboard failed to load: {err_msg}. Falling back to API mode.")
     
     @app.get("/", include_in_schema=False)
     async def fallback_dashboard():
-        return {"message": f"OpenEnv Server Online. UI Error: {e}"}
+        return {"message": f"OpenEnv Server Online. UI Error: {err_msg}"}
 
 
 
