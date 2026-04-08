@@ -1,3 +1,12 @@
+---
+title: Universal OpenEnv
+emoji: 🚀
+colorFrom: blue
+colorTo: indigo
+sdk: docker
+app_port: 7860
+---
+
 # Universal OpenEnv — Multi-Domain RL Environment Framework
 
 > **One agent. One inference.py. One API contract. N environments.**
