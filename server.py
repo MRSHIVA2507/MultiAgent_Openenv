@@ -86,8 +86,14 @@ try:
     from universal_openenv.dashboard import build_app
     
     dashboard_app = build_app()
-    app = gr.mount_gradio_app(app, dashboard_app, path="/")
-    logger.info("Gradio Interactive Dashboard mounted at /")
+    # Mount Gradio safely in a sub-path so it doesn't steal the hackathon's required '/reset' route
+    app = gr.mount_gradio_app(app, dashboard_app, path="/dashboard")
+    logger.info("Gradio Interactive Dashboard mounted at /dashboard")
+    
+    from fastapi.responses import RedirectResponse
+    @app.get("/", include_in_schema=False)
+    async def root_redirect():
+        return RedirectResponse(url="/dashboard/")
 except Exception as exc:
     err_msg = str(exc)
     logger.warning(f"Gradio Dashboard failed to load: {err_msg}. Falling back to API mode.")
