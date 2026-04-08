@@ -181,9 +181,7 @@ def compute_reward(
         + config.completeness_weight * clamp(completeness_score)
         + config.efficiency_weight * clamp(efficiency_score_val)
     )
-    # Strictly clamp to (0.01, 0.99) — never return exact 0.0 or 1.0
-    # The cloud validator flags graders that return only binary values as broken.
-    return clamp(raw, 0.01, 0.99)
+    return clamp(raw)
 
 
 def normalize_score(value: float, min_val: float, max_val: float) -> float:
