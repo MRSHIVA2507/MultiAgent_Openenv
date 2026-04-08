@@ -22,13 +22,14 @@ def reset_env(env_name, task_id):
     if not env_name or not task_id:
         return "Please select an environment and task."
     try:
-        # We can call the server normally, or just bypass HTTP since we are in the same memory space!
-        # But to be safe and test the API route exactly like inference.py does:
-        reset_response = inference.call_server("POST", "/reset", json={"env": env_name, "task": task_id})
+        reset_response = inference.call_server("POST", "/reset", json={"env": str(env_name).strip(), "task": str(task_id).strip()})
         obs = reset_response.get("observation", {})
         return json.dumps(obs, indent=2)
     except Exception as e:
-        return f"Error resetting environment: {e}"
+        err_msg = str(e)
+        if hasattr(e, 'response') and e.response is not None:
+            err_msg += f"\nResponse Body: {e.response.text}"
+        return f"Error resetting environment: {err_msg}"
 
 def stream_agent_execution(env_name, task_id):
     if not env_name or not task_id:
@@ -52,7 +53,14 @@ def stream_agent_execution(env_name, task_id):
     yield log_output, "0.00", f"0 / {max_steps}", "Initializing..."
 
     try:
-        reset_response = inference.call_server("POST", "/reset", json={"env": env_name, "task": task_id})
+        try:
+            reset_response = inference.call_server("POST", "/reset", json={"env": str(env_name).strip(), "task": str(task_id).strip()})
+        except Exception as api_exc:
+            val_err = str(api_exc)
+            if hasattr(api_exc, 'response') and api_exc.response is not None:
+                val_err += f"\nAPI Validation Body: {api_exc.response.text}"
+            raise RuntimeError(f"Server refused reset: {val_err}")
+
         observation = reset_response.get("observation", {})
         done = False
         rewards_collected = []
@@ -78,7 +86,7 @@ def stream_agent_execution(env_name, task_id):
             yield log_output, "0.00", f"{step_num} / {max_steps}", "Submitting action..."
 
             try:
-                step_response = inference.call_server("POST", "/step", json={"env": env_name, "action": action_dict})
+                step_response = inference.call_server("POST", "/step", json={"env": str(env_name).strip(), "action": action_dict})
                 reward = float(step_response.get("reward", 0.0))
                 done = bool(step_response.get("done", False))
                 error = step_response.get("error")
@@ -86,8 +94,11 @@ def stream_agent_execution(env_name, task_id):
             except Exception as e:
                 reward = 0.0
                 done = True
-                error = str(e)
-                log_output += f"Step Error: {e}\n"
+                val_err = str(e)
+                if hasattr(e, 'response') and e.response is not None:
+                    val_err += f"\nValidation Body: {e.response.text}"
+                error = val_err
+                log_output += f"Step Error: {val_err}\n"
                 
             rewards_collected.append(reward)
             steps_taken = step_num
