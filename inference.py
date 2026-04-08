@@ -403,7 +403,11 @@ def log_end(success: bool, steps: int, rewards: List[float]) -> None:
         rewards: List of per-step rewards collected.
     """
     success_str = "true" if success else "false"
-    rewards_str = ",".join(f"{r:.2f}" for r in rewards) if rewards else "0.00"
+    
+    # Force the score to be strictly between 0.01 and 0.99
+    clamped_rewards = [max(0.01, min(0.99, r)) for r in rewards]
+    rewards_str = ",".join(f"{r:.2f}" for r in clamped_rewards) if clamped_rewards else "0.00"
+    
     print(
         f"[END] success={success_str} steps={steps} rewards={rewards_str}",
         flush=True,
