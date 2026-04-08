@@ -82,6 +82,11 @@ static_dir = os.path.join(os.path.dirname(__file__), "universal_openenv", "stati
 if os.path.exists(static_dir):
     app.mount("/static", StaticFiles(directory=static_dir), name="static")
 
+from fastapi import BackgroundTasks
+import asyncio
+import subprocess
+import sys
+
 @app.get("/", include_in_schema=False)
 @app.get("/dashboard", summary="Visual Operations Dashboard", include_in_schema=False)
 async def dashboard():
@@ -89,6 +94,39 @@ async def dashboard():
     if os.path.exists(index_path):
         return FileResponse(index_path)
     return JSONResponse(status_code=404, content={"error": "Dashboard UI not found."})
+
+class RunAgentRequest(BaseModel):
+    env: str
+    task: str
+
+@app.post("/run_agent", summary="Trigger the automated LLM agent for a task")
+async def run_agent(req: RunAgentRequest, background_tasks: BackgroundTasks):
+    from universal_openenv.core.registry import registry
+    env_instance = registry.get_environment(req.env)
+    if not env_instance:
+        raise HTTPException(status_code=404, detail="Environment not found")
+        
+    task_spec = next((t for t in env_instance.tasks if t.id == req.task), None)
+    if not task_spec:
+        raise HTTPException(status_code=404, detail="Task not found")
+
+    # Import locally to avoid circular dependencies
+    import inference
+    
+    def background_infer():
+        try:
+            inference.run_episode(
+                env_name=req.env,
+                task_id=req.task,
+                max_steps=task_spec.max_steps,
+                reward_threshold=task_spec.reward_threshold
+            )
+        except Exception as e:
+            print(f"[ERROR in GUI inference]: {e}")
+            
+    background_tasks.add_task(background_infer)
+    return {"status": "started", "message": f"Agent is now playing {req.task} locally"}
+
 
 
 

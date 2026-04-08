@@ -315,7 +315,8 @@
         </div>
 
         <div class="controls">
-            <button class="btn-primary" id="btn-reset" onclick="resetEpisode()" disabled>Reset Episode</button>
+            <button class="btn-secondary" id="btn-reset" onclick="resetEpisode()" disabled>Reset Episode</button>
+            <button class="btn-primary" id="btn-run" onclick="runAgent()" disabled>Auto-Run LLM</button>
         </div>
     </div>
 </div>
@@ -384,7 +385,31 @@
         maxSteps = steps || 10;
         
         document.getElementById('btn-reset').disabled = false;
+        document.getElementById('btn-run').disabled = false;
         resetEpisode();
+    }
+
+    async function runAgent() {
+        if (!activeEnv || !activeTask) return;
+        document.getElementById('btn-run').disabled = true;
+        document.getElementById('btn-run').textContent = "Running...";
+        
+        logEvent("System", `Spawning background inference script...`, "success");
+        try {
+            await fetch(`${API_BASE}/run_agent`, {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({env: activeEnv, task: activeTask})
+            });
+            setTimeout(() => {
+                document.getElementById('btn-run').disabled = false;
+                document.getElementById('btn-run').textContent = "Auto-Run LLM";
+            }, 6000); // Prevent spam clicking
+        } catch(e) {
+            logEvent("Error", "Failed to start agent: " + e.message, "error");
+            document.getElementById('btn-run').disabled = false;
+            document.getElementById('btn-run').textContent = "Auto-Run LLM";
+        }
     }
 
     async function resetEpisode() {
