@@ -88,12 +88,12 @@ try:
     dashboard_app = build_app()
     app = gr.mount_gradio_app(app, dashboard_app, path="/")
     logger.info("Gradio Interactive Dashboard mounted at /")
-except ImportError:
-    logger.warning("Gradio not installed. Run `pip install gradio` to view the dashboard.")
+except Exception as e:
+    logger.warning(f"Gradio Dashboard failed to load: {e}. Falling back to API mode.")
     
     @app.get("/", include_in_schema=False)
     async def fallback_dashboard():
-        return {"message": "OpenEnv Server Online. Dashboard requires Gradio."}
+        return {"message": f"OpenEnv Server Online. UI Error: {e}"}
 
 
 

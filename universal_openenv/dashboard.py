@@ -1,8 +1,11 @@
 import json
 import gradio as gr
-from universal_openenv.core.registry import registry
+from universal_openenv.core.registry import TaskRegistry
 import inference
 import time
+
+# Instantiate local registry for the Gradio frontend
+registry = TaskRegistry()
 
 def get_env_choices():
     return [e.name for e in registry.get_all_environments()]
