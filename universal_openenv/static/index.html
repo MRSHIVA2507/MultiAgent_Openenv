@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Universal OpenEnv Dashboard</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #0f172a;
+            --panel-bg: rgba(30, 41, 59, 0.7);
+            --border-color: rgba(255, 255, 255, 0.1);
+            --accent: #3b82f6;
+            --accent-hover: #60a5fa;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --success: #10b981;
+            --error: #ef4444;
+            --font-main: 'Inter', sans-serif;
+        }
+
+        body {
+            font-family: var(--font-main);
+            background: linear-gradient(135deg, #020617 0%, #0f172a 100%);
+            color: var(--text-main);
+            margin: 0;
+            padding: 0;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        header {
+            padding: 1.5rem 2rem;
+            background: rgba(15, 23, 42, 0.8);
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+
+        header h1 {
+            margin: 0;
+            font-size: 1.5rem;
+            font-weight: 700;
+            background: linear-gradient(90deg, #60a5fa, #3b82f6);
+            background-clip: text;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .status-badge {
+            padding: 0.25rem 0.75rem;
+            border-radius: 9999px;
+            font-size: 0.875rem;
+            font-weight: 600;
+            background: rgba(16, 185, 129, 0.2);
+            color: var(--success);
+            border: 1px solid rgba(16, 185, 129, 0.3);
+        }
+
+        .container {
+            flex: 1;
+            display: grid;
+            grid-template-columns: 300px 1fr 400px;
+            gap: 1.5rem;
+            padding: 1.5rem;
+            height: calc(100vh - 80px);
+            box-sizing: border-box;
+        }
+
+        .panel {
+            background: var(--panel-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 1.5rem;
+            backdrop-filter: blur(16px);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+        }
+
+        h2 {
+            font-size: 1.25rem;
+            margin-top: 0;
+            margin-bottom: 1rem;
+            padding-bottom: 0.5rem;
+            border-bottom: 1px solid var(--border-color);
+            color: var(--text-main);
+        }
+
+        /* Task Selector */
+        .task-list {
+            overflow-y: auto;
+            flex: 1;
+            padding-right: 0.5rem;
+        }
+
+        .task-group {
+            margin-bottom: 1rem;
+        }
+
+        .task-group-title {
+            font-size: 0.875rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--text-muted);
+            margin-bottom: 0.5rem;
+            font-weight: 600;
+        }
+
+        .task-item {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid transparent;
+            padding: 0.75rem;
+            border-radius: 8px;
+            margin-bottom: 0.5rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .task-item:hover {
+            background: rgba(59, 130, 246, 0.1);
+            border-color: rgba(59, 130, 246, 0.3);
+        }
+
+        .task-item.active {
+            background: rgba(59, 130, 246, 0.15);
+            border-color: var(--accent);
+            border-left: 4px solid var(--accent);
+        }
+
+        .task-name {
+            font-weight: 600;
+            font-size: 0.9rem;
+            margin-bottom: 0.25rem;
+        }
+
+        .task-difficulty {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            display: inline-block;
+            padding: 2px 6px;
+            border-radius: 4px;
+            background: rgba(255,255,255,0.1);
+        }
+
+        /* Central Area - Observation */
+        .observation-area {
+            flex: 1;
+            overflow-y: auto;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 8px;
+            padding: 1rem;
+            font-family: monospace;
+            font-size: 0.9rem;
+            white-space: pre-wrap;
+            border: 1px inset var(--border-color);
+        }
+
+        /* Right Panel - State & Actions */
+        .action-log {
+            flex: 1;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .log-entry {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 8px;
+            padding: 1rem;
+            border-left: 3px solid var(--accent);
+        }
+
+        .log-entry.reward {
+            border-left-color: var(--success);
+            background: rgba(16, 185, 129, 0.05);
+        }
+
+        .log-entry.error {
+            border-left-color: var(--error);
+            background: rgba(239, 68, 68, 0.05);
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0.75rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .stat-box {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 1rem;
+            border-radius: 8px;
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--accent);
+        }
+
+        .stat-label {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            margin-top: 0.25rem;
+        }
+
+        /* Controls */
+        .controls {
+            display: flex;
+            gap: 0.5rem;
+            margin-top: 1rem;
+            padding-top: 1rem;
+            border-top: 1px solid var(--border-color);
+        }
+
+        button {
+            flex: 1;
+            padding: 0.75rem;
+            border-radius: 8px;
+            border: none;
+            font-weight: 600;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-family: var(--font-main);
+        }
+
+        .btn-primary {
+            background: var(--accent);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: var(--accent-hover);
+        }
+
+        .btn-secondary {
+            background: transparent;
+            color: var(--text-main);
+            border: 1px solid var(--border-color);
+        }
+
+        .btn-secondary:hover {
+            background: rgba(255, 255, 255, 0.1);
+        }
+        
+        pre {
+            margin: 0;
+            font-family: inherit;
+        }
+
+        /* Scrollbar styling */
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.2); border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.3); }
+
+    </style>
+</head>
+<body>
+
+<header>
+    <h1>Universal OpenEnv</h1>
+    <div class="status-badge" id="server-status">Connecting...</div>
+</header>
+
+<div class="container">
+    <!-- Left: Task Selection -->
+    <div class="panel">
+        <h2>Environments & Tasks</h2>
+        <div class="task-list" id="task-list">
+            <!-- Populated via JS -->
+            <div style="color: var(--text-muted); text-align: center; margin-top: 2rem;">Loading environments...</div>
+        </div>
+    </div>
+
+    <!-- Center: Observation View -->
+    <div class="panel">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+            <h2 style="margin: 0; border: none; padding: 0;">Current Observation</h2>
+            <div id="episode-id" style="font-size: 0.8rem; color: var(--text-muted); font-family: monospace;"></div>
+        </div>
+        <div class="observation-area" id="observation-display">
+            Select a task to begin an episode.
+        </div>
+    </div>
+
+    <!-- Right: State, Reward & Log -->
+    <div class="panel">
+        <h2>Episode State</h2>
+        
+        <div class="stats-grid">
+            <div class="stat-box">
+                <div class="stat-value" id="stat-reward">0.00</div>
+                <div class="stat-label">Total Reward</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-value" id="stat-step">0/0</div>
+                <div class="stat-label">Steps Used</div>
+            </div>
+        </div>
+
+        <div class="action-log" id="action-log">
+            <!-- Action logs populated here -->
+        </div>
+
+        <div class="controls">
+            <button class="btn-primary" id="btn-reset" onclick="resetEpisode()" disabled>Reset Episode</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    const API_BASE = window.location.origin;
+    let activeEnv = null;
+    let activeTask = null;
+    let maxSteps = 0;
+
+    // Load Environments on startup
+    async function init() {
+        try {
+            const res = await fetch(`${API_BASE}/envs`);
+            if (!res.ok) throw new Error("Failed to fetch envs");
+            
+            const data = await res.json();
+            renderTaskList(data.environments);
+            document.getElementById('server-status').textContent = 'Server Online';
+            document.getElementById('server-status').style.color = 'var(--success)';
+        } catch (e) {
+            console.error(e);
+            document.getElementById('server-status').textContent = 'Cannot reach Server';
+            document.getElementById('server-status').style.color = 'var(--error)';
+            document.getElementById('server-status').style.background = 'rgba(239, 68, 68, 0.2)';
+            document.getElementById('server-status').style.borderColor = 'rgba(239, 68, 68, 0.3)';
+        }
+    }
+
+    function renderTaskList(envs) {
+        const list = document.getElementById('task-list');
+        list.innerHTML = '';
+
+        envs.forEach(env => {
+            const group = document.createElement('div');
+            group.className = 'task-group';
+            
+            const title = document.createElement('div');
+            title.className = 'task-group-title';
+            title.textContent = env.display_name || env.name;
+            group.appendChild(title);
+
+            env.tasks.forEach(task => {
+                const item = document.createElement('div');
+                item.className = 'task-item';
+                item.onclick = () => selectTask(env.name, task.id, task.max_steps, item);
+                
+                item.innerHTML = `
+                    <div class="task-name">${task.display_name || task.id}</div>
+                    <div class="task-difficulty">${task.difficulty}</div>
+                `;
+                group.appendChild(item);
+            });
+
+            list.appendChild(group);
+        });
+    }
+
+    function selectTask(envName, taskId, steps, el) {
+        // Update UI selection
+        document.querySelectorAll('.task-item').forEach(i => i.classList.remove('active'));
+        el.classList.add('active');
+
+        activeEnv = envName;
+        activeTask = taskId;
+        maxSteps = steps || 10;
+        
+        document.getElementById('btn-reset').disabled = false;
+        resetEpisode();
+    }
+
+    async function resetEpisode() {
+        if (!activeEnv || !activeTask) return;
+        
+        logEvent("System", `Resetting episode for ${activeTask}...`);
+        try {
+            const res = await fetch(`${API_BASE}/reset`, {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({env: activeEnv, task: activeTask})
+            });
+            const data = await res.json();
+            
+            document.getElementById('observation-display').textContent = JSON.stringify(data.observation, null, 2);
+            document.getElementById('episode-id').textContent = `Episode: ${data.episode_id}`;
+            document.getElementById('stat-reward').textContent = "0.00";
+            document.getElementById('stat-step').textContent = `0/${maxSteps}`;
+            document.getElementById('action-log').innerHTML = '';
+            
+            logEvent("System", "Environment ready.", "success");
+        } catch(e) {
+            logEvent("Error", "Failed to reset episode: " + e.message, "error");
+        }
+    }
+
+    function logEvent(title, detail, type="default") {
+        const log = document.getElementById('action-log');
+        const entry = document.createElement('div');
+        entry.className = `log-entry ${type}`;
+        
+        let detailHtml = typeof detail === 'object' ? `<pre style="font-size: 0.8em; margin-top: 0.5rem; opacity: 0.8">${JSON.stringify(detail, null, 2)}</pre>` : `<div style="font-size: 0.9em; margin-top: 0.25rem; opacity: 0.8">${detail}</div>`;
+
+        entry.innerHTML = `<div style="font-weight: 600; font-size: 0.85rem">${title}</div> ${detailHtml}`;
+        log.appendChild(entry);
+        log.scrollTop = log.scrollHeight;
+    }
+
+    init();
+    
+    // Automatically poll /state every 2 seconds to view inference.py progress if running
+    setInterval(async () => {
+        if(!activeEnv) return;
+        try {
+            const res = await fetch(`${API_BASE}/state?env=${activeEnv}`);
+            if(res.ok) {
+                const data = await res.json();
+                document.getElementById('observation-display').textContent = JSON.stringify(data.current_observation, null, 2);
+                document.getElementById('stat-reward').textContent = data.cumulative_reward.toFixed(2);
+                document.getElementById('stat-step').textContent = `${data.step_number}/${maxSteps}`;
+            }
+        } catch(e) {}
+    }, 2000);
+
+</script>
+</body>
+</html>
