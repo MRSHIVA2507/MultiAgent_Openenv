@@ -8,13 +8,14 @@ import time
 registry = TaskRegistry()
 
 def get_env_choices():
-    return [e.name for e in registry.get_all_environments()]
+    return registry.list_envs()
 
 def get_tasks_for_env(env_name):
-    env_instance = registry.get_environment(env_name)
-    if not env_instance:
+    try:
+        tasks = registry.list_tasks(env_name)
+    except KeyError:
         return gr.update(choices=[])
-    choices = [t.id for t in env_instance.tasks]
+    choices = [t.id for t in tasks]
     return gr.update(choices=choices, value=choices[0] if choices else None)
 
 def reset_env(env_name, task_id):
@@ -34,7 +35,11 @@ def stream_agent_execution(env_name, task_id):
         yield "Missing environment or task.", "0.00", "0 steps", "Select task first."
         return
 
-    env_instance = registry.get_environment(env_name)
+    try:
+        env_instance = registry.get_env(env_name)
+    except KeyError:
+        yield "Invalid environment.", "0.00", "0 steps", "Env not found."
+        return
     task_spec = next((t for t in env_instance.tasks if t.id == task_id), None)
     if not task_spec:
         yield "Invalid task.", "0.00", "0 steps", "Task not found."
