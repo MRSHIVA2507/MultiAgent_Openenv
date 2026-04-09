@@ -5,15 +5,13 @@ Reads the task registry dynamically from GET /envs. Never hardcodes task IDs
 or environment names. Runs all tasks across all registered environments.
 
 Environment variables:
-  API_BASE_URL  — LLM API base URL (default: https://api.openai.com/v1)
-  MODEL_NAME    — Model to use for inference (default: gpt-4.1-mini)
+  API_BASE_URL  — LLM API base URL (default: https://router.huggingface.co/v1)
+  MODEL_NAME    — Model to use for inference (default: Qwen/Qwen2.5-72B-Instruct)
   HF_TOKEN      — API key / HF token (REQUIRED — no default)
   SERVER_URL    — OpenEnv server base URL (default: http://localhost:7860)
 
 Usage:
   export HF_TOKEN=<your_token>
-  export API_BASE_URL=https://api-inference.huggingface.co/v1
-  export MODEL_NAME=meta-llama/Llama-3.1-8B-Instruct
   python inference.py
 
 Stdout format (parsed by cloud validator):
