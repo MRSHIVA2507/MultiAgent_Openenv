@@ -673,10 +673,15 @@ TASK_SPECS: List[TaskSpec] = [
 
 def _fuzzy_field_score(extracted: str, expected: str) -> float:
     """
-    Compute a similarity score between extracted and expected field values.
+    Compute a granular similarity score between extracted and expected field values.
 
     Uses token_set_ratio for robustness against word order and partial matches.
-    Score thresholds: >= 95 → 1.0, >= 85 → 0.7, >= 70 → 0.4, < 70 → 0.0.
+    Score is smoothly interpolated to produce granular values (no step jumps):
+      >= 95 → 1.0
+      85-95 → linear 0.70–1.0
+      70-85 → linear 0.40–0.70
+      50-70 → linear 0.10–0.40
+      < 50  → 0.0
 
     Args:
         extracted: The value the agent extracted.
@@ -701,12 +706,18 @@ def _fuzzy_field_score(extracted: str, expected: str) -> float:
 
     ratio = fuzz.token_set_ratio(extracted_str, expected_str)
 
+    # Smooth linear interpolation to eliminate step-jump binary scoring
     if ratio >= 95:
         return 1.0
     elif ratio >= 85:
-        return 0.7
+        # Linear: 85→0.70, 95→1.0
+        return 0.70 + (ratio - 85) / 10.0 * 0.30
     elif ratio >= 70:
-        return 0.4
+        # Linear: 70→0.40, 85→0.70
+        return 0.40 + (ratio - 70) / 15.0 * 0.30
+    elif ratio >= 50:
+        # Linear: 50→0.10, 70→0.40
+        return 0.10 + (ratio - 50) / 20.0 * 0.30
     else:
         return 0.0
 

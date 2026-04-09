@@ -26,6 +26,8 @@ from __future__ import annotations
 
 import json
 import os
+import random
+import re
 import sys
 import time
 from typing import Any, Dict, List, Optional
@@ -41,7 +43,7 @@ from dotenv import load_dotenv
 load_dotenv()  # Auto-load variables from .env if present
 
 API_BASE_URL: str = os.getenv("API_BASE_URL", "https://router.huggingface.co/v1")
-MODEL_NAME: str = os.getenv("MODEL_NAME", "gpt-4.1-mini")
+MODEL_NAME: str = os.getenv("MODEL_NAME", "Qwen/Qwen2.5-72B-Instruct")
 SERVER_URL: str = os.getenv("SERVER_URL", "http://localhost:7860")
 HF_TOKEN: Optional[str] = os.getenv("HF_TOKEN")
 
@@ -232,11 +234,11 @@ def build_user_message(observation: dict, task_id: str, env_name: str) -> str:
     )
 
 
-def call_llm(system_prompt: str, user_message: str, retries: int = 2) -> str:
+def call_llm(system_prompt: str, user_message: str, retries: int = 3) -> str:
     """
     Call the LLM via the OpenAI client and return the raw response text.
 
-    Retries on rate limit or connection errors up to `retries` times.
+    Retries on rate limit or connection errors up to `retries` times with exponential backoff.
 
     Args:
         system_prompt: The system prompt for this environment.
@@ -254,16 +256,17 @@ def call_llm(system_prompt: str, user_message: str, retries: int = 2) -> str:
                     {"role": "system", "content": system_prompt},
                     {"role": "user", "content": user_message},
                 ],
-                temperature=0.2,
-                max_tokens=1024,
+                temperature=0.1,
+                max_tokens=1500,
+                timeout=90,
             )
             return response.choices[0].message.content or ""
         except Exception as exc:  # noqa: BLE001
             if attempt < retries:
-                wait = 2 ** attempt
+                wait = (2 ** attempt) + random.uniform(0, 1)
                 print(
                     f"[WARN] LLM call failed (attempt {attempt + 1}/{retries + 1}): {exc}. "
-                    f"Retrying in {wait}s...",
+                    f"Retrying in {wait:.1f}s...",
                     flush=True,
                 )
                 time.sleep(wait)
@@ -303,7 +306,7 @@ def parse_action(raw_response: str) -> dict:
     except json.JSONDecodeError:
         pass
 
-    # Try to find JSON object in the text
+    # Try to find the outermost JSON object in the text
     start = text.find("{")
     end = text.rfind("}")
     if start != -1 and end != -1 and end > start:
@@ -311,13 +314,39 @@ def parse_action(raw_response: str) -> dict:
             parsed = json.loads(text[start : end + 1])
             if isinstance(parsed, dict):
                 return {
-                    "action_type": parsed.get("action_type", "default"),
+                    "action_type": parsed.get("action_type", "extract"),
                     "payload": parsed.get("payload", parsed),
                 }
         except json.JSONDecodeError:
             pass
 
-    # Last resort: return empty default action
+    # Last resort: attempt to reconstruct a partial payload from key patterns
+    # This rescues cases where the LLM outputs near-valid JSON with minor typos
+    extracted_fields = {}
+    confidence_scores = {}
+    kv_pattern = re.compile(r'"([\w_]+)"\s*:\s*"([^"]+)"')
+    num_pattern = re.compile(r'"([\w_]+)"\s*:\s*([0-9.]+)')
+    for match in kv_pattern.finditer(text):
+        key, val = match.group(1), match.group(2)
+        if key not in ("action_type",): 
+            extracted_fields[key] = val
+    for match in num_pattern.finditer(text):
+        key, val = match.group(1), match.group(2)
+        try:
+            confidence_scores[key] = float(val)
+        except ValueError:
+            pass
+
+    if extracted_fields:
+        return {
+            "action_type": "extract",
+            "payload": {
+                "extracted_fields": extracted_fields,
+                "confidence_scores": confidence_scores,
+                "notes": "Partial extraction recovered from malformed LLM output."
+            }
+        }
+
     return {"action_type": "default", "payload": {}}
 
 
