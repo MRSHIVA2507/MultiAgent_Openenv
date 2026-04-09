@@ -214,7 +214,7 @@ def build_app():
             with gr.Column():
                 gr.Markdown(get_model_card())
 
-        gr.Divider()
+        gr.Markdown("---")
 
         with gr.Row():
             # Left panel — controls
