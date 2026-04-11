@@ -377,3 +377,10 @@ async def state(env: str = Query(description="The environment name to inspect.")
         raise HTTPException(status_code=404, detail=str(exc)) from exc
 
     return snapshot
+
+def main():
+    import uvicorn
+    uvicorn.run("server.app:app", host="0.0.0.0", port=7860, workers=1)
+
+if __name__ == "__main__":
+    main()
