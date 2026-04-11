@@ -411,8 +411,12 @@ def log_step(step: int, action: str, reward: float, done: bool, error: Optional[
     error_str = error if error else "null"
     # Sanitise action string — no embedded newlines
     action_clean = str(action).replace("\n", " ").replace("\r", "")[:200]
+    
+    # Ensure step log strictly adheres to bounds
+    clamped_reward = max(0.01, min(0.99, reward))
+    
     print(
-        f"[STEP] step={step} action={action_clean} reward={reward:.2f} "
+        f"[STEP] step={step} action={action_clean} reward={clamped_reward:.2f} "
         f"done={done_str} error={error_str}",
         flush=True,
     )
@@ -439,7 +443,7 @@ def log_end(success: bool, steps: int, rewards: List[float]) -> None:
         score = max(0.01, min(0.99, score))
         clamped_rewards.append(score)
         
-    rewards_str = ",".join(f"{r:.2f}" for r in clamped_rewards) if clamped_rewards else "0.00"
+    rewards_str = ",".join(f"{r:.2f}" for r in clamped_rewards) if clamped_rewards else "0.01"
     
     print(
         f"[END] success={success_str} steps={steps} rewards={rewards_str}",
@@ -506,12 +510,12 @@ def run_episode(env_name: str, task_id: str, max_steps: int, reward_threshold: f
                     "/step",
                     json={"env": env_name, "action": action_dict},
                 )
-                reward = float(step_response.get("reward", 0.0))
+                reward = float(step_response.get("reward", 0.01))
                 done = bool(step_response.get("done", False))
                 error = step_response.get("error")
                 observation = step_response.get("observation", observation)
             except Exception as step_exc:  # noqa: BLE001
-                reward = 0.0
+                reward = 0.01
                 done = True
                 error = str(step_exc)
 
@@ -531,7 +535,7 @@ def run_episode(env_name: str, task_id: str, max_steps: int, reward_threshold: f
 
         # Compute episode success
         total_reward = sum(rewards_collected)
-        avg_reward = total_reward / len(rewards_collected) if rewards_collected else 0.0
+        avg_reward = total_reward / len(rewards_collected) if rewards_collected else 0.01
         success = avg_reward >= reward_threshold
 
     except Exception as exc:  # noqa: BLE001
