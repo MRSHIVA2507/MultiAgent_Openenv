@@ -112,8 +112,8 @@ except Exception as exc:
 class ResetRequest(BaseModel):
     """Request body for POST /reset."""
 
-    env: str = Field(description="The environment name to reset (e.g. 'email', 'sql', 'docextract').")
-    task: str = Field(description="The task identifier to run (must match a valid TaskSpec.id for the env).")
+    env: Optional[str] = Field(default=None, description="The environment name to reset (e.g. 'email', 'sql', 'docextract').")
+    task: Optional[str] = Field(default=None, description="The task identifier to run (must match a valid TaskSpec.id for the env).")
 
 
 class StepRequest(BaseModel):
@@ -214,7 +214,7 @@ async def list_envs() -> Dict[str, Any]:
     ),
     response_model=ObservationResult,
 )
-async def reset(request: ResetRequest) -> ObservationResult:
+async def reset(request: Optional[ResetRequest] = None) -> ObservationResult:
     """
     Start a new episode.
 
@@ -222,7 +222,7 @@ async def reset(request: ResetRequest) -> ObservationResult:
     env.reset(task), and stores the instance in the active session map.
 
     Args:
-        request: ResetRequest with env name and task id.
+        request: ResetRequest with env name and task id. Can be empty for validation.
 
     Returns:
         ObservationResult with the initial observation and episode metadata.
@@ -233,25 +233,37 @@ async def reset(request: ResetRequest) -> ObservationResult:
     """
     registry: TaskRegistry = app.state.registry
 
-    if not registry.is_registered(request.env):
+    if not request:
+        request = ResetRequest()
+
+    env_name = request.env
+    task_name = request.task
+
+    # Default to first available env and task if not provided (hackathon validation compliance)
+    if not env_name:
+        env_name = registry.list_envs()[0]
+    if not task_name:
+        task_name = registry.list_tasks(env_name)[0].id
+
+    if not registry.is_registered(env_name):
         raise HTTPException(
             status_code=404,
-            detail=f"Environment '{request.env}' not found. Registered: {registry.list_envs()}",
+            detail=f"Environment '{env_name}' not found. Registered: {registry.list_envs()}",
         )
 
-    if not registry.is_valid_task(request.env, request.task):
-        valid_tasks = [t.id for t in registry.list_tasks(request.env)]
+    if not registry.is_valid_task(env_name, task_name):
+        valid_tasks = [t.id for t in registry.list_tasks(env_name)]
         raise HTTPException(
             status_code=422,
-            detail=f"Task '{request.task}' not valid for env '{request.env}'. Valid: {valid_tasks}",
+            detail=f"Task '{task_name}' not valid for env '{env_name}'. Valid: {valid_tasks}",
         )
 
     # Fresh instance — no shared state between requests
-    env_instance = registry.get_env(request.env)
-    _active_sessions[request.env] = env_instance
+    env_instance = registry.get_env(env_name)
+    _active_sessions[env_name] = env_instance
 
-    result = await env_instance.reset(request.task)
-    logger.info("Reset: env=%s task=%s episode=%s", request.env, request.task, result.episode_id)
+    result = await env_instance.reset(task_name)
+    logger.info("Reset: env=%s task=%s episode=%s", env_name, task_name, result.episode_id)
     return result
 
 
