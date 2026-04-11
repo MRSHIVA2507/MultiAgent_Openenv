@@ -110,14 +110,14 @@ Format (0.15) rewards structured output with confidence scores. Efficiency
 # ---------------------------------------------------------------------------
 
 
-def clamp(value: float, low: float = 0.0, high: float = 1.0) -> float:
+def clamp(value: float, low: float = 0.01, high: float = 0.99) -> float:
     """
     Clamp a float value to the range [low, high].
 
     Args:
         value: The value to clamp.
-        low: Lower bound (default 0.0).
-        high: Upper bound (default 1.0).
+        low: Lower bound (default 0.01).
+        high: Upper bound (default 0.99).
 
     Returns:
         value clamped to [low, high].
@@ -148,7 +148,7 @@ def efficiency_score(steps_used: int, max_steps: int) -> float:
     if max_steps <= 0:
         return 1.0
     ratio = min(steps_used, max_steps) / max_steps
-    return clamp(1.0 - ratio * 0.3, 0.0, 1.0)
+    return clamp(1.0 - ratio * 0.3, 0.01, 0.99)
 
 
 def compute_reward(
@@ -197,5 +197,5 @@ def normalize_score(value: float, min_val: float, max_val: float) -> float:
         Normalised score in [0.0, 1.0].
     """
     if max_val <= min_val:
-        return 0.0
+        return 0.01
     return clamp((value - min_val) / (max_val - min_val))

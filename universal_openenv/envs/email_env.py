@@ -516,9 +516,7 @@ def easy_email_grader(trajectory: dict = None) -> float:
     max_steps: int = trajectory.get("max_steps", 5)
 
     if not actions:
-        final_score = float(max(0.0, min(1.0, 0.05)))
-        final_score = max(0.01, min(0.99, final_score))
-        return final_score
+        return 0.05
 
     last_action = actions[-1]
     category = last_action.get("category", "")
@@ -564,9 +562,7 @@ def easy_email_grader(trajectory: dict = None) -> float:
     final = compute_reward(
         format_score, accuracy_score, completeness_score, eff_score, EMAIL_REWARD_CONFIG
     )
-    final_score = float(max(0.0, min(1.0, final)))
-    final_score = max(0.01, min(0.99, final_score))
-    return final_score
+    return float(final)
 
 
 def medium_email_grader(trajectory: dict = None) -> float:
@@ -642,9 +638,7 @@ def medium_email_grader(trajectory: dict = None) -> float:
     final = compute_reward(
         format_score, accuracy_score, completeness_score, eff_score, EMAIL_REWARD_CONFIG
     )
-    final_score = float(max(0.0, min(1.0, final)))
-    final_score = max(0.01, min(0.99, final_score))
-    return final_score
+    return float(final)
 
 
 def hard_email_grader(trajectory: dict = None) -> float:
@@ -721,9 +715,7 @@ def hard_email_grader(trajectory: dict = None) -> float:
     final = compute_reward(
         format_score, accuracy_score, completeness_score, eff_score, EMAIL_REWARD_CONFIG
     )
-    final_score = float(max(0.0, min(1.0, final)))
-    final_score = max(0.01, min(0.99, final_score))
-    return final_score
+    return float(final)
 
 
 # ---------------------------------------------------------------------------
