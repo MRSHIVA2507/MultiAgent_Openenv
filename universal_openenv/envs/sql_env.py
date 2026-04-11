@@ -1005,7 +1005,7 @@ class SQLEnv(BaseEnv):
         if self._episode_id is None:
             return StepResult(
                 observation={},
-                reward=0.0,
+                reward=0.01,
                 done=True,
                 error="No active episode. Call /reset first.",
             )
@@ -1013,7 +1013,7 @@ class SQLEnv(BaseEnv):
         if self._done:
             return StepResult(
                 observation=self._current_observation or {},
-                reward=0.0,
+                reward=0.01,
                 done=True,
                 error="Episode already complete.",
             )
@@ -1043,7 +1043,7 @@ class SQLEnv(BaseEnv):
         elif task == "hard_sql_task":
             reward = hard_sql_grader(trajectory)
         else:
-            reward = 0.0
+            reward = 0.01
 
         self._cumulative_reward += reward
         self._done = self._step_number >= self._max_steps or reward >= 0.7

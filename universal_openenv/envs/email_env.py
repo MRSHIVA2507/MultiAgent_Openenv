@@ -873,7 +873,7 @@ class EmailEnv(BaseEnv):
         if self._episode_id is None:
             return StepResult(
                 observation={},
-                reward=0.0,
+                reward=0.01,
                 done=True,
                 error="No active episode. Call /reset first.",
             )
@@ -881,7 +881,7 @@ class EmailEnv(BaseEnv):
         if self._done:
             return StepResult(
                 observation=self._current_observation or {},
-                reward=0.0,
+                reward=0.01,
                 done=True,
                 error="Episode already complete.",
             )
@@ -915,7 +915,7 @@ class EmailEnv(BaseEnv):
         elif task == "hard_email_task":
             reward = hard_email_grader(trajectory)
         else:
-            reward = 0.0
+            reward = 0.01
 
         self._cumulative_reward += reward
 
