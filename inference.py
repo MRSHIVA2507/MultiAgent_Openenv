@@ -412,7 +412,7 @@ def log_step(step: int, action: str, reward: float, done: bool, error: Optional[
     # Sanitise action string — no embedded newlines
     action_clean = str(action).replace("\n", " ").replace("\r", "")[:200]
     
-    # Ensure step log strictly adheres to bounds
+    # Clamp strictly to (0.01, 0.99) — validator penalizes binary 0.0 or 1.0
     clamped_reward = max(0.01, min(0.99, reward))
     
     print(
@@ -439,7 +439,8 @@ def log_end(success: bool, steps: int, rewards: List[float]) -> None:
     clamped_rewards = []
     for r in rewards:
         score = r
-        # Disabled clamping to strictly output binary 1.0 or 0.0 as requested
+        # Clamp strictly to (0.01, 0.99) — validator penalizes binary 0.0 or 1.0
+        score = max(0.01, min(0.99, score))
         clamped_rewards.append(score)
         
     rewards_str = ",".join(f"{r:.2f}" for r in clamped_rewards) if clamped_rewards else "0.01"

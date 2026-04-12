@@ -562,7 +562,7 @@ def easy_email_grader(trajectory: dict = None) -> float:
     final = compute_reward(
         format_score, accuracy_score, completeness_score, eff_score, EMAIL_REWARD_CONFIG
     )
-    return float(final)
+    return float(max(0.01, min(0.99, final)))
 
 
 def medium_email_grader(trajectory: dict = None) -> float:
@@ -638,7 +638,7 @@ def medium_email_grader(trajectory: dict = None) -> float:
     final = compute_reward(
         format_score, accuracy_score, completeness_score, eff_score, EMAIL_REWARD_CONFIG
     )
-    return float(final)
+    return float(max(0.01, min(0.99, final)))
 
 
 def hard_email_grader(trajectory: dict = None) -> float:
@@ -715,7 +715,7 @@ def hard_email_grader(trajectory: dict = None) -> float:
     final = compute_reward(
         format_score, accuracy_score, completeness_score, eff_score, EMAIL_REWARD_CONFIG
     )
-    return float(final)
+    return float(max(0.01, min(0.99, final)))
 
 
 # ---------------------------------------------------------------------------
