@@ -766,7 +766,7 @@ def easy_docextract_grader(trajectory: dict = None) -> float:
         trajectory: Dict with 'actions', 'scenario', 'steps_used', 'max_steps'.
 
     Returns:
-        Float reward in [0.0, 1.0].
+        Float reward in (0.01, 0.99).
     """
     trajectory = trajectory or {}
 
@@ -799,11 +799,11 @@ def easy_docextract_grader(trajectory: dict = None) -> float:
         score = _fuzzy_field_score(extracted_val, expected_val)
         field_scores.append(score)
 
-    accuracy_score = sum(field_scores) / len(field_scores) if field_scores else 0.0
+    accuracy_score = sum(field_scores) / len(field_scores) if field_scores else 0.01
 
     # Completeness score: proportion of required fields attempted
     attempted = sum(1 for f in required_fields if extracted.get(f, ""))
-    completeness_score = attempted / len(required_fields) if required_fields else 0.0
+    completeness_score = attempted / len(required_fields) if required_fields else 0.01
 
     eff_score = efficiency_score(steps_used, max_steps)
 
@@ -828,7 +828,7 @@ def medium_docextract_grader(trajectory: dict = None) -> float:
         trajectory: Dict with 'actions', 'scenario', 'steps_used', 'max_steps'.
 
     Returns:
-        Float reward in [0.0, 1.0].
+        Float reward in (0.01, 0.99).
     """
     trajectory = trajectory or {}
 
@@ -912,7 +912,7 @@ def hard_docextract_grader(trajectory: dict = None) -> float:
         trajectory: Dict with 'actions', 'scenario', 'steps_used', 'max_steps'.
 
     Returns:
-        Float reward in [0.0, 1.0].
+        Float reward in (0.01, 0.99).
     """
     trajectory = trajectory or {}
 
@@ -955,15 +955,15 @@ def hard_docextract_grader(trajectory: dict = None) -> float:
         ev = str(extracted.get(fname, "")).strip()
         exp = str(expected.get(fname, "")).strip()
         std_scores.append(_fuzzy_field_score(ev, exp))
-    std_score = sum(std_scores) / len(std_scores) if std_scores else 0.0
+    std_score = sum(std_scores) / len(std_scores) if std_scores else 0.01
 
     # Absent field correctness (0.2 share)
     absent_scores = []
     for fname in absent_fields:
         ev = str(extracted.get(fname, "")).strip().lower()
         correct = ev in ("not_present", "not present", "n/a", "absent", "none", "")
-        absent_scores.append(1.0 if correct else 0.0)
-    absent_score = sum(absent_scores) / len(absent_scores) if absent_scores else 1.0
+        absent_scores.append(0.99 if correct else 0.01)
+    absent_score = sum(absent_scores) / len(absent_scores) if absent_scores else 0.99
 
     # Cross-reference field accuracy (0.2 share)
     xref_scores = []

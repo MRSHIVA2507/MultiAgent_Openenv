@@ -603,7 +603,7 @@ def _rows_match(actual: Optional[List], expected: Optional[List]) -> float:
         Float in [0.0, 1.0]: 1.0=exact match, 0.4=count match, 0.3=column names match.
     """
     if not expected or actual is None:
-        return 0.4 if actual else 0.0
+        return 0.4 if actual else 0.01
 
     if len(actual) == len(expected):
         # Check exact value match (convert to comparable sets)
@@ -647,7 +647,7 @@ def _check_required_patterns(query: str, patterns: List[str]) -> float:
         patterns: List of string patterns that SHOULD appear.
 
     Returns:
-        Float in [0.0, 1.0]: proportion of required patterns present.
+        Float in (0.01, 0.99): proportion of required patterns present.
     """
     if not patterns:
         return 0.99
@@ -669,7 +669,7 @@ def easy_sql_grader(trajectory: dict = None) -> float:
         trajectory: Dict with 'actions', 'scenario', 'steps_used', 'max_steps'.
 
     Returns:
-        Float reward in [0.0, 1.0].
+        Float reward in (0.01, 0.99).
     """
     trajectory = trajectory or {}
 
@@ -735,7 +735,7 @@ def medium_sql_grader(trajectory: dict = None) -> float:
         trajectory: Dict with 'actions', 'scenario', 'steps_used', 'max_steps'.
 
     Returns:
-        Float reward in [0.0, 1.0].
+        Float reward in (0.01, 0.99).
     """
     trajectory = trajectory or {}
 

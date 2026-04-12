@@ -482,7 +482,7 @@ def _keyword_overlap(text: str, keywords: List[str]) -> float:
         keywords: List of keyword strings to look for.
 
     Returns:
-        Float in [0.0, 1.0] representing proportion of keywords found.
+        Float in (0.01, 0.99) representing proportion of keywords found.
     """
     if not keywords or not text:
         return 0.01
@@ -506,7 +506,7 @@ def easy_email_grader(trajectory: dict = None) -> float:
                     'max_steps'. Defaults to empty dict if None.
 
     Returns:
-        Float reward in [0.0, 1.0]. Always has intermediate values.
+        Float reward in (0.01, 0.99). Always has intermediate values.
     """
     trajectory = trajectory or {}
 
@@ -579,7 +579,7 @@ def medium_email_grader(trajectory: dict = None) -> float:
         trajectory: Dict with 'actions', 'scenario', 'steps_used', 'max_steps'.
 
     Returns:
-        Float reward in [0.0, 1.0].
+        Float reward in (0.01, 0.99).
     """
     trajectory = trajectory or {}
 
@@ -657,7 +657,7 @@ def hard_email_grader(trajectory: dict = None) -> float:
         trajectory: Dict with 'actions', 'scenario', 'steps_used', 'max_steps'.
 
     Returns:
-        Float reward in [0.0, 1.0].
+        Float reward in (0.01, 0.99).
     """
     trajectory = trajectory or {}
 
@@ -703,7 +703,7 @@ def hard_email_grader(trajectory: dict = None) -> float:
     commitment_score = _keyword_overlap(reply_draft, commitment_keywords) if commitment_keywords else 0.1
 
     # Penalty for over-promising
-    over_promise_ratio = _keyword_overlap(reply_draft, avoid_keywords) if avoid_keywords else 0.0
+    over_promise_ratio = _keyword_overlap(reply_draft, avoid_keywords) if avoid_keywords else 0.01
     over_promise_penalty = over_promise_ratio * 0.4
 
     completeness_score = clamp(
