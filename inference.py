@@ -439,8 +439,7 @@ def log_end(success: bool, steps: int, rewards: List[float]) -> None:
     clamped_rewards = []
     for r in rewards:
         score = r
-        # Force the score to be strictly between 0.01 and 0.99
-        score = max(0.01, min(0.99, score))
+        # Disabled clamping to strictly output binary 1.0 or 0.0 as requested
         clamped_rewards.append(score)
         
     rewards_str = ",".join(f"{r:.2f}" for r in clamped_rewards) if clamped_rewards else "0.01"

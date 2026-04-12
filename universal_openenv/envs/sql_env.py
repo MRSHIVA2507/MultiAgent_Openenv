@@ -718,8 +718,7 @@ def easy_sql_grader(trajectory: dict = None) -> float:
     final = compute_reward(
         format_score, accuracy_score, completeness_score, eff_score, SQL_REWARD_CONFIG
     )
-    final_score = float(max(0.01, min(0.99, final)))
-    return final_score
+    return float(final)
 
 
 def medium_sql_grader(trajectory: dict = None) -> float:
@@ -788,8 +787,7 @@ def medium_sql_grader(trajectory: dict = None) -> float:
     final = compute_reward(
         format_score, accuracy_score, completeness_score, eff_score, SQL_REWARD_CONFIG
     )
-    final_score = float(max(0.01, min(0.99, final)))
-    return final_score
+    return float(final)
 
 
 def hard_sql_grader(trajectory: dict = None) -> float:
@@ -859,8 +857,7 @@ def hard_sql_grader(trajectory: dict = None) -> float:
     final = compute_reward(
         format_score, accuracy_score, completeness_score, eff_score, SQL_REWARD_CONFIG
     )
-    final_score = float(max(0.01, min(0.99, final)))
-    return final_score
+    return float(final)
 
 
 # ---------------------------------------------------------------------------
