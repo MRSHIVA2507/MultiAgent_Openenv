@@ -422,26 +422,29 @@ def log_step(step: int, action: str, reward: float, done: bool, error: Optional[
     )
 
 
-def log_end(success: bool, steps: int, rewards: List[float]) -> None:
+def log_end(success: bool, steps: int, score: float, rewards: List[float]) -> None:
     """
     Emit the mandatory [END] log line. Always called in finally block.
 
-    Format: [END] success=<true|false> steps=<n> rewards=<r1,r2,...>
+    Format: [END] success=<true|false> steps=<n> score=<0.00> rewards=<r1,r2,...>
 
     Args:
         success: Whether the episode achieved threshold reward.
         steps: Total steps taken.
+        score: Final episode score, clamped to [0.01, 0.99], 2 decimal places.
         rewards: List of per-step rewards collected.
     """
     success_str = "true" if success else "false"
 
-    # Clamp every reward to [0.01, 0.99] and format to exactly 2 decimal places.
-    # Validator requires: no 0.0 or 1.0 values, comma-separated, no spaces.
+    # Score must be strictly between 0 and 1 — validator checks this field
+    clamped_score = round(max(0.01, min(0.99, score)), 2)
+
+    # Per-step rewards, each clamped to [0.01, 0.99], 2 decimal places
     clamped_rewards = [round(max(0.01, min(0.99, r)), 2) for r in rewards]
     rewards_str = ",".join(f"{r:.2f}" for r in clamped_rewards) if clamped_rewards else "0.01"
 
     print(
-        f"[END] success={success_str} steps={steps} rewards={rewards_str}",
+        f"[END] success={success_str} steps={steps} score={clamped_score:.2f} rewards={rewards_str}",
         flush=True,
     )
 
@@ -472,6 +475,7 @@ def run_episode(env_name: str, task_id: str, max_steps: int, reward_threshold: f
     steps_taken = 0
     rewards_collected: List[float] = []
     success = False
+    score = 0.01  # safe default if episode crashes before any step
     system_prompt = get_system_prompt(env_name)
 
     try:
@@ -530,10 +534,9 @@ def run_episode(env_name: str, task_id: str, max_steps: int, reward_threshold: f
             if done:
                 break
 
-        # Compute episode success — clamp avg to guarantee it's never exactly 0.0 or 1.0
-        total_reward = sum(rewards_collected)
-        avg_reward = round(max(0.01, min(0.99, total_reward / len(rewards_collected))), 2) if rewards_collected else 0.01
-        success = avg_reward >= reward_threshold
+        # Compute score — mean of clamped rewards, strictly within [0.01, 0.99]
+        score = round(max(0.01, min(0.99, sum(rewards_collected) / len(rewards_collected))), 2) if rewards_collected else 0.01
+        success = score >= reward_threshold
 
     except Exception as exc:  # noqa: BLE001
         # Catch-all for reset failures, server errors, etc.
@@ -542,7 +545,7 @@ def run_episode(env_name: str, task_id: str, max_steps: int, reward_threshold: f
 
     finally:
         # CRITICAL: [END] must always be printed, even on crash
-        log_end(success=success, steps=steps_taken, rewards=rewards_collected)
+        log_end(success=success, steps=steps_taken, score=score, rewards=rewards_collected)
 
 
 # ---------------------------------------------------------------------------
