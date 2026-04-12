@@ -611,7 +611,7 @@ def _rows_match(actual: Optional[List], expected: Optional[List]) -> float:
             actual_set = set(tuple(str(v) for v in row) for row in actual)
             expected_set = set(tuple(str(v) for v in row) for row in expected)
             if actual_set == expected_set:
-                return 1.0
+                return 0.99
         except TypeError:
             pass
         return 0.5  # Same count, different values
@@ -631,11 +631,11 @@ def _check_anti_patterns(query: str, patterns: List[str]) -> float:
         Float in [0.0, 1.0]: 1.0 if no anti-patterns found, reduced per pattern found.
     """
     if not patterns:
-        return 1.0
+        return 0.99
     found = sum(
         1 for p in patterns if re.search(p, query, re.IGNORECASE | re.DOTALL)
     )
-    return max(0.0, 1.0 - found / len(patterns))
+    return max(0.01, 0.99 - found / len(patterns))
 
 
 def _check_required_patterns(query: str, patterns: List[str]) -> float:
@@ -650,9 +650,9 @@ def _check_required_patterns(query: str, patterns: List[str]) -> float:
         Float in [0.0, 1.0]: proportion of required patterns present.
     """
     if not patterns:
-        return 1.0
+        return 0.99
     found = sum(1 for p in patterns if p.upper() in query.upper())
-    return found / len(patterns)
+    return max(0.01, min(0.99, found / len(patterns)))
 
 
 def easy_sql_grader(trajectory: dict = None) -> float:
@@ -705,10 +705,10 @@ def easy_sql_grader(trajectory: dict = None) -> float:
     elif success and rows is not None:
         accuracy_score = 0.5  # Runs but empty result
     else:
-        accuracy_score = 0.0
+        accuracy_score = 0.01
 
     # Completeness score: error type + explanation keywords
-    type_correct = 1.0 if identified_error_type.lower() == correct_error_type.lower() else 0.2
+    type_correct = 0.99 if identified_error_type.lower() == correct_error_type.lower() else 0.2
     from universal_openenv.envs.email_env import _keyword_overlap
     kw_score = _keyword_overlap(explanation, explanation_keywords) if explanation_keywords else 0.3
     completeness_score = 0.5 * type_correct + 0.5 * kw_score
@@ -768,7 +768,7 @@ def medium_sql_grader(trajectory: dict = None) -> float:
     conn.close()
 
     if not success:
-        accuracy_score = 0.0
+        accuracy_score = 0.01
     elif expected_results is not None:
         accuracy_score = _rows_match(rows, expected_results)
     elif rows is not None and len(rows) > 0:
@@ -777,7 +777,7 @@ def medium_sql_grader(trajectory: dict = None) -> float:
         accuracy_score = 0.2
 
     # Completeness: error type + explanation
-    type_correct = 1.0 if identified_error_type.lower() == correct_error_type.lower() else 0.2
+    type_correct = 0.99 if identified_error_type.lower() == correct_error_type.lower() else 0.2
     from universal_openenv.envs.email_env import _keyword_overlap
     kw_score = _keyword_overlap(explanation, explanation_keywords) if explanation_keywords else 0.3
     completeness_score = 0.4 * type_correct + 0.6 * kw_score
@@ -849,7 +849,7 @@ def hard_sql_grader(trajectory: dict = None) -> float:
     # Completeness: explanation quality
     from universal_openenv.envs.email_env import _keyword_overlap
     kw_score = _keyword_overlap(explanation, explanation_keywords) if explanation_keywords else 0.2
-    type_correct = 1.0 if identified_error_type.lower() in ("performance", "logic") else 0.3
+    type_correct = 0.99 if identified_error_type.lower() in ("performance", "logic") else 0.3
     completeness_score = 0.6 * kw_score + 0.4 * type_correct
 
     eff_score = efficiency_score(steps_used, max_steps)

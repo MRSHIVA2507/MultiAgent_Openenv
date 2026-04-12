@@ -691,35 +691,35 @@ def _fuzzy_field_score(extracted: str, expected: str) -> float:
         Float similarity score in [0.0, 1.0].
     """
     if not extracted or not expected:
-        return 0.0
+        return 0.01
 
     extracted_str = str(extracted).strip().lower()
     expected_str = str(expected).strip().lower()
 
     # Exact match
     if extracted_str == expected_str:
-        return 1.0
+        return 0.99
 
     # For "not_present" fields — must be exact
     if expected_str == "not_present":
-        return 1.0 if extracted_str in ("not_present", "n/a", "not present", "absent", "none") else 0.0
+        return 0.99 if extracted_str in ("not_present", "n/a", "not present", "absent", "none") else 0.01
 
     ratio = fuzz.token_set_ratio(extracted_str, expected_str)
 
     # Smooth linear interpolation to eliminate step-jump binary scoring
     if ratio >= 95:
-        return 1.0
+        return 0.99
     elif ratio >= 85:
-        # Linear: 85→0.70, 95→1.0
-        return 0.70 + (ratio - 85) / 10.0 * 0.30
+        # Linear: 85→0.70, 95→0.99
+        return round(0.70 + (ratio - 85) / 10.0 * 0.29, 2)
     elif ratio >= 70:
         # Linear: 70→0.40, 85→0.70
-        return 0.40 + (ratio - 70) / 15.0 * 0.30
+        return round(0.40 + (ratio - 70) / 15.0 * 0.30, 2)
     elif ratio >= 50:
         # Linear: 50→0.10, 70→0.40
-        return 0.10 + (ratio - 50) / 20.0 * 0.30
+        return round(0.10 + (ratio - 50) / 20.0 * 0.30, 2)
     else:
-        return 0.0
+        return 0.01
 
 
 def _validate_field_type(value: Any, expected_type: str) -> bool:
@@ -858,7 +858,7 @@ def medium_docextract_grader(trajectory: dict = None) -> float:
 
     # Accuracy score: per-field with type validation
     field_scores = []
-    type_score_total = 0.0
+    type_score_total = 0.01
     for field_def in all_fields:
         fname = field_def["name"]
         ftype = field_def.get("type", "string")
@@ -870,20 +870,20 @@ def medium_docextract_grader(trajectory: dict = None) -> float:
 
         if extracted_val and _validate_field_type(extracted_val, ftype):
             type_score_total += 0.2
-        elif similarity > 0:
-            type_score_total += 0.0
+        elif similarity > 0.01:
+            type_score_total += 0.01
 
-    base_accuracy = sum(field_scores) / len(field_scores) if field_scores else 0.0
-    type_bonus = type_score_total / len(all_fields) if all_fields else 0.0
+    base_accuracy = sum(field_scores) / len(field_scores) if field_scores else 0.01
+    type_bonus = type_score_total / len(all_fields) if all_fields else 0.01
     accuracy_score = clamp(base_accuracy + type_bonus)
 
     # Completeness score
     required_names = [f["name"] for f in required_fields]
     attempted_required = sum(1 for f in required_names if extracted.get(f, ""))
-    completeness_score = attempted_required / len(required_names) if required_names else 0.0
+    completeness_score = attempted_required / len(required_names) if required_names else 0.01
     # +0.1 bonus if all fields attempted
     if len(extracted) >= len(all_fields):
-        completeness_score = min(completeness_score + 0.1, 1.0)
+        completeness_score = min(completeness_score + 0.1, 0.99)
 
     eff_score = efficiency_score(steps_used, max_steps)
 
@@ -971,14 +971,15 @@ def hard_docextract_grader(trajectory: dict = None) -> float:
         ev = str(extracted.get(fname, "")).strip()
         exp = str(expected.get(fname, "")).strip()
         xref_scores.append(_fuzzy_field_score(ev, exp))
-    xref_score = sum(xref_scores) / len(xref_scores) if xref_scores else 1.0
+    xref_score = sum(xref_scores) / len(xref_scores) if xref_scores else 0.99
 
     # Notes quality for ambiguous fields (0.1 share)
     notes_lower = str(notes).lower()
-    ambig_mention_score = 0.0
+    ambig_mention_score = 0.01
     if ambiguous_fields:
         mentions = sum(1 for f in ambiguous_fields if f.lower() in notes_lower)
         ambig_mention_score = mentions / len(ambiguous_fields)
+    ambig_mention_score = max(0.01, min(0.99, ambig_mention_score))
 
     accuracy_score = clamp(
         0.50 * std_score
@@ -989,7 +990,7 @@ def hard_docextract_grader(trajectory: dict = None) -> float:
 
     # Completeness
     attempted = sum(1 for f in all_field_names if extracted.get(f, "") != "")
-    completeness_score = attempted / len(all_field_names) if all_field_names else 0.0
+    completeness_score = attempted / len(all_field_names) if all_field_names else 0.01
 
     eff_score = efficiency_score(steps_used, max_steps)
 

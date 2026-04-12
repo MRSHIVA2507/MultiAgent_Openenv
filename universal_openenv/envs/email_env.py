@@ -485,7 +485,7 @@ def _keyword_overlap(text: str, keywords: List[str]) -> float:
         Float in [0.0, 1.0] representing proportion of keywords found.
     """
     if not keywords or not text:
-        return 0.0
+        return 0.01
     text_lower = text.lower()
     found = sum(1 for kw in keywords if kw.lower() in text_lower)
     return found / len(keywords)
@@ -533,7 +533,7 @@ def easy_email_grader(trajectory: dict = None) -> float:
 
     # Accuracy score: category correctness
     if category == correct_category:
-        accuracy_score = 1.0
+        accuracy_score = 0.99
     else:
         # Check if semantically close (e.g. complaint vs escalation)
         close_pairs = {
@@ -549,12 +549,12 @@ def easy_email_grader(trajectory: dict = None) -> float:
         elif category in AVAILABLE_CATEGORIES:
             accuracy_score = 0.1
         else:
-            accuracy_score = 0.0
+            accuracy_score = 0.01
 
     # Completeness score: priority in good range + reply has any content
     hints = scenario.get("hints", [])
     reply_keyword_score = _keyword_overlap(reply_draft, hints) if hints else 0.5
-    priority_score = 1.0 if 1 <= priority <= 3 else 0.3
+    priority_score = 0.99 if 1 <= priority <= 3 else 0.3
     completeness_score = 0.6 * priority_score + 0.4 * min(reply_keyword_score * 2, 1.0)
 
     eff_score = efficiency_score(steps_used, max_steps)
@@ -615,22 +615,22 @@ def medium_email_grader(trajectory: dict = None) -> float:
     )
 
     # Accuracy score: category + priority distance
-    cat_score = 1.0 if category == correct_category else 0.3
+    cat_score = 0.99 if category == correct_category else 0.3
     priority_distance = abs(priority - correct_priority)
     if priority_distance == 0:
-        pri_score = 1.0
+        pri_score = 0.99
     elif priority_distance == 1:
         pri_score = 0.6
     elif priority_distance == 2:
         pri_score = 0.3
     else:
-        pri_score = 0.0
+        pri_score = 0.01
     accuracy_score = 0.7 * cat_score + 0.3 * pri_score
 
     # Completeness score: reply quality + escalation
     kw_score = _keyword_overlap(reply_draft, reply_keywords) if reply_keywords else 0.3
     length_score = min(len(reply_draft) / 200, 1.0)
-    escalation_correct = 1.0 if (escalate == require_escalation) else 0.2
+    escalation_correct = 0.99 if (escalate == require_escalation) else 0.2
     completeness_score = 0.45 * kw_score + 0.25 * length_score + 0.30 * escalation_correct
 
     eff_score = efficiency_score(steps_used, max_steps)
@@ -694,8 +694,8 @@ def hard_email_grader(trajectory: dict = None) -> float:
     )
 
     # Accuracy score: category + escalation
-    cat_score = 1.0 if category == correct_category else 0.2
-    escalation_score = 1.0 if escalate == require_escalation else 0.0
+    cat_score = 0.99 if category == correct_category else 0.2
+    escalation_score = 0.99 if escalate == require_escalation else 0.01
     accuracy_score = 0.5 * cat_score + 0.5 * escalation_score
 
     # Completeness score: tone + commitment
