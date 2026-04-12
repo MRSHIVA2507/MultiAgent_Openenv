@@ -161,12 +161,13 @@ def stream_agent_execution(env_name, task_id):
                 "POST", "/step",
                 json={"env": str(env_name).strip(), "action": action_dict}
             )
-            reward = float(step_response.get("reward", 0.0))
+            raw_reward = float(step_response.get("reward", 0.01))
+            reward = round(max(0.01, min(0.99, raw_reward)), 2)
             done = bool(step_response.get("done", False))
             step_error = step_response.get("error")
             observation = step_response.get("observation", observation)
         except Exception as e:
-            reward = 0.0
+            reward = 0.01
             done = True
             step_error = str(e)
 
@@ -183,7 +184,7 @@ def stream_agent_execution(env_name, task_id):
 
     # Final clamped score (exact hackathon validator math)
     clamped = [max(0.01, min(0.99, r)) for r in rewards_collected]
-    final_score = sum(clamped) / len(clamped) if clamped else 0.0
+    final_score = round(max(0.01, min(0.99, sum(clamped) / len(clamped))), 2) if clamped else 0.01
     success = final_score >= task_spec.reward_threshold
 
     avg_time = sum(step_times) / len(step_times) if step_times else 0

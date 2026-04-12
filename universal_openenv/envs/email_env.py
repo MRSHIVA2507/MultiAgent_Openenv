@@ -751,7 +751,7 @@ class EmailEnv(BaseEnv):
         self._step_number: int = 0
         self._current_scenario: Optional[dict] = None
         self._current_observation: Optional[dict] = None
-        self._cumulative_reward: float = 0.0
+        self._cumulative_reward: float = 0.01
         self._done: bool = False
         self._actions: List[dict] = []
         self._max_steps: int = 5
@@ -834,7 +834,7 @@ class EmailEnv(BaseEnv):
         self._episode_id = str(uuid.uuid4())
         self._task_name = task_name
         self._step_number = 0
-        self._cumulative_reward = 0.0
+        self._cumulative_reward = 0.01
         self._done = False
         self._actions = []
         self._max_steps = self._get_max_steps(task_name)
