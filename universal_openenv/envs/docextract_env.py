@@ -811,7 +811,8 @@ def easy_docextract_grader(trajectory: dict = None) -> float:
         format_score, accuracy_score, completeness_score, eff_score,
         DOCEXTRACT_REWARD_CONFIG
     )
-    return float(final)
+    final_score = float(max(0.01, min(0.99, final)))
+    return final_score
 
 
 def medium_docextract_grader(trajectory: dict = None) -> float:
@@ -891,7 +892,8 @@ def medium_docextract_grader(trajectory: dict = None) -> float:
         format_score, accuracy_score, completeness_score, eff_score,
         DOCEXTRACT_REWARD_CONFIG
     )
-    return float(final)
+    final_score = float(max(0.01, min(0.99, final)))
+    return final_score
 
 
 def hard_docextract_grader(trajectory: dict = None) -> float:
@@ -997,7 +999,8 @@ def hard_docextract_grader(trajectory: dict = None) -> float:
         format_score, accuracy_score, completeness_score, eff_score,
         DOCEXTRACT_REWARD_CONFIG
     )
-    return float(final)
+    final_score = float(max(0.01, min(0.99, final)))
+    return final_score
 
 
 # ---------------------------------------------------------------------------
