@@ -505,7 +505,9 @@ def run_episode(env_name: str, task_id: str, max_steps: int, reward_threshold: f
                     "/step",
                     json={"env": env_name, "action": action_dict},
                 )
-                reward = float(step_response.get("reward", 0.01))
+                # Clamp immediately — NEVER store raw 0.0 or 1.0 in rewards_collected
+                raw_reward = float(step_response.get("reward", 0.01))
+                reward = round(max(0.01, min(0.99, raw_reward)), 2)
                 done = bool(step_response.get("done", False))
                 error = step_response.get("error")
                 observation = step_response.get("observation", observation)
@@ -528,9 +530,9 @@ def run_episode(env_name: str, task_id: str, max_steps: int, reward_threshold: f
             if done:
                 break
 
-        # Compute episode success
+        # Compute episode success — clamp avg to guarantee it's never exactly 0.0 or 1.0
         total_reward = sum(rewards_collected)
-        avg_reward = total_reward / len(rewards_collected) if rewards_collected else 0.01
+        avg_reward = round(max(0.01, min(0.99, total_reward / len(rewards_collected))), 2) if rewards_collected else 0.01
         success = avg_reward >= reward_threshold
 
     except Exception as exc:  # noqa: BLE001
