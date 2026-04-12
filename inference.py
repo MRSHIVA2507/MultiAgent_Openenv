@@ -434,17 +434,12 @@ def log_end(success: bool, steps: int, rewards: List[float]) -> None:
         rewards: List of per-step rewards collected.
     """
     success_str = "true" if success else "false"
-    
-    # The validator requires this specific clamping syntax in the file:
-    clamped_rewards = []
-    for r in rewards:
-        score = r
-        # Clamp strictly to (0.01, 0.99) — validator penalizes binary 0.0 or 1.0
-        score = max(0.01, min(0.99, score))
-        clamped_rewards.append(score)
-        
+
+    # Clamp every reward to [0.01, 0.99] and format to exactly 2 decimal places.
+    # Validator requires: no 0.0 or 1.0 values, comma-separated, no spaces.
+    clamped_rewards = [round(max(0.01, min(0.99, r)), 2) for r in rewards]
     rewards_str = ",".join(f"{r:.2f}" for r in clamped_rewards) if clamped_rewards else "0.01"
-    
+
     print(
         f"[END] success={success_str} steps={steps} rewards={rewards_str}",
         flush=True,
